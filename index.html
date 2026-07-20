@@ -88,7 +88,7 @@
   /* ---------- layout ---------- */
   main{display:flex;gap:1rem;padding:1rem 1.2rem 3rem;align-items:flex-start}
   .arena{flex:1;overflow-x:auto;padding-bottom:.6rem}
-  #bracketWrap{position:relative;min-width:1180px;padding:.2rem .4rem}
+  #bracketWrap{position:relative;min-width:920px;padding:.2rem .4rem}
   #wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
   .zone{position:relative;z-index:2;display:flex;gap:2.6rem;padding:1.4rem 1rem 1.6rem;border-radius:22px;margin-bottom:1.3rem}
   .zone.winners{background:rgba(38,199,101,.10);border:2px dashed rgba(38,199,101,.35)}
@@ -163,6 +163,10 @@
   .match.final-card .mrow .nm{font-size:1.12rem}
   .match.final-card::before{
     content:"🏆";position:absolute;top:-1.5rem;left:50%;transform:translateX(-50%);font-size:1.5rem;
+    filter:drop-shadow(0 3px 0 rgba(0,0,0,.4));
+  }
+  .match.bronze-card::before{
+    content:"🥉";position:absolute;top:-1.5rem;left:50%;transform:translateX(-50%);font-size:1.5rem;
     filter:drop-shadow(0 3px 0 rgba(0,0,0,.4));
   }
 
@@ -322,7 +326,7 @@
     <span class="t1">★ Backyard Cornhole ★</span>
     <span class="t2">World Cup</span>
   </h1>
-  <div class="subtitle">8 players · double elimination · two losses and you're out</div>
+  <div class="subtitle">8 players · single elimination · one loss and you're out</div>
   <div class="header-btns">
     <button class="hbtn" id="rulesBtn">📖 Rules</button>
     <button class="hbtn reset" id="resetBtn">↺ Reset</button>
@@ -336,21 +340,10 @@
     <div id="bracketWrap">
       <svg id="wires"></svg>
       <section class="zone winners">
-        <span class="zone-tag">★ Winners Bracket</span>
-        <div class="col" id="col-w1"></div>
-        <div class="col" id="col-w2"></div>
-        <div class="col" id="col-w3"></div>
-        <div class="col" id="col-gf"></div>
-        <div class="col" id="col-gf2"></div>
-      </section>
-      <section class="zone losers">
-        <span class="zone-tag">🔥 Redemption Road</span>
-        <span class="zone-sub">lose once and fight your way back</span>
-        <div class="col" id="col-l1"></div>
-        <div class="col" id="col-l2"></div>
-        <div class="col" id="col-l3"></div>
-        <div class="col" id="col-l4"></div>
-        <div class="col" style="min-width:212px"></div>
+        <span class="zone-tag">★ Road to the Cup</span>
+        <div class="col" id="col-qf"></div>
+        <div class="col" id="col-sf"></div>
+        <div class="col" id="col-f"></div>
       </section>
     </div>
   </div>
@@ -394,48 +387,40 @@
   <h3>Mulligan rule</h3>
   <p>Players under 10 (Rohan, Eddie, Devi) get <b>one mulligan per game</b> — re-throw one bag, no questions asked.</p>
   <h3>The bracket</h3>
-  <p>Lose once and you drop to the <b>Redemption Road</b>. Lose twice and you're out. The Redemption champ meets the Winners champ in the Grand Final — and if the redemption player wins it, one final <b>bracket reset</b> game decides the title!</p>
+  <p><b>Single elimination</b> — lose once and you're out! Quarterfinal losers finish tied 5th. The two semifinal losers face off in the <b>Bronze Battle 🥉</b> for 3rd place, and the Grand Final winner takes the cup.</p>
 </div>
 
 <script>
 'use strict';
 /* ================= data ================= */
-const LS_KEY = 'cornholeWorldCup.v1';
+const LS_KEY = 'cornholeWorldCup.v2';
 const PLAYERS = {
   Jimmy:{line:'27 ft'}, Maya:{line:'27 ft'},
   Stella:{line:'21 ft'}, Matteo:{line:'21 ft'}, Vesper:{line:'21 ft'},
   Rohan:{line:'15 ft', mulligan:true}, Eddie:{line:'15 ft', mulligan:true}, Devi:{line:'15 ft', mulligan:true},
 };
 const DEFS = {
-  W1:{label:'W1', title:'Round 1', bracket:'W', seeds:['Jimmy','Maya'],  win:['W5',0], lose:['L1a',0]},
-  W2:{label:'W2', title:'Round 1', bracket:'W', seeds:['Stella','Matteo'],win:['W5',1], lose:['L1b',0]},
-  W3:{label:'W3', title:'Round 1', bracket:'W', seeds:['Vesper','Rohan'],win:['W6',0], lose:['L1a',1]},
-  W4:{label:'W4', title:'Round 1', bracket:'W', seeds:['Eddie','Devi'], win:['W6',1], lose:['L1b',1]},
-  W5:{label:'W5', title:'Semifinal', bracket:'W', win:['W7',0], lose:['L2b',1]},
-  W6:{label:'W6', title:'Semifinal', bracket:'W', win:['W7',1], lose:['L2a',1]},
-  W7:{label:'W7', title:'Winners Final', bracket:'W', win:['GF',0], lose:['L4',1]},
-  L1a:{label:'R1', title:'Redemption', bracket:'L', win:['L2a',0], out:'T-7th'},
-  L1b:{label:'R2', title:'Redemption', bracket:'L', win:['L2b',0], out:'T-7th'},
-  L2a:{label:'R3', title:'Redemption', bracket:'L', win:['L3',0],  out:'T-5th'},
-  L2b:{label:'R4', title:'Redemption', bracket:'L', win:['L3',1],  out:'T-5th'},
-  L3:{label:'R5', title:'Redemption', bracket:'L', win:['L4',0],  out:'4th'},
-  L4:{label:'R6', title:'Losers Final', bracket:'L', win:['GF',1], out:'3rd'},
-  GF:{label:'GF', title:'Grand Final', bracket:'F'},
-  GF2:{label:'GF2', title:'Bracket Reset', bracket:'F'},
+  QF1:{label:'QF1', title:'Quarterfinal', bracket:'W', seeds:['Jimmy','Maya'],   win:['SF1',0], out:'T-5th'},
+  QF2:{label:'QF2', title:'Quarterfinal', bracket:'W', seeds:['Stella','Matteo'],win:['SF1',1], out:'T-5th'},
+  QF3:{label:'QF3', title:'Quarterfinal', bracket:'W', seeds:['Vesper','Rohan'], win:['SF2',0], out:'T-5th'},
+  QF4:{label:'QF4', title:'Quarterfinal', bracket:'W', seeds:['Eddie','Devi'],  win:['SF2',1], out:'T-5th'},
+  SF1:{label:'SF1', title:'Semifinal', bracket:'W', win:['F',0], lose:['BR',0]},
+  SF2:{label:'SF2', title:'Semifinal', bracket:'W', win:['F',1], lose:['BR',1]},
+  BR:{label:'BRONZE', title:'3rd Place Game', bracket:'L', out:'4th'},
+  F:{label:'FINAL', title:'Grand Final', bracket:'F'},
 };
-const ORDER = ['W1','W2','W3','W4','W5','W6','L1a','L1b','W7','L2a','L2b','L3','L4','GF','GF2'];
+const ORDER = ['QF1','QF2','QF3','QF4','SF1','SF2','BR','F'];
 const WIRES = [
-  ['W1','W5'],['W2','W5'],['W3','W6'],['W4','W6'],['W5','W7'],['W6','W7'],['W7','GF'],
-  ['L1a','L2a'],['L1b','L2b'],['L2a','L3'],['L2b','L3'],['L3','L4'],['L4','GF'],['GF','GF2'],
+  ['QF1','SF1'],['QF2','SF1'],['QF3','SF2'],['QF4','SF2'],
+  ['SF1','F'],['SF2','F'],['SF1','BR'],['SF2','BR'],
 ];
-// per-slot hints ("Winner of W1") derived from DEFS
+// per-slot hints ("Winner of QF1") derived from DEFS
 const HINTS = {};
 for(const id of ORDER) HINTS[id] = [null, null];
 for(const [id, d] of Object.entries(DEFS)){
   if(d.win) HINTS[d.win[0]][d.win[1]] = 'Winner of ' + d.label;
   if(d.lose) HINTS[d.lose[0]][d.lose[1]] = 'Loser of ' + d.label;
 }
-HINTS.GF2 = ['Rematch!', 'Rematch!'];
 
 /* ================= state ================= */
 let state = { scores:{} }; // scores[id] = {players:[a,b], score:[x,y]}
@@ -444,19 +429,19 @@ function load(){
   try{
     const raw = localStorage.getItem(LS_KEY);
     if(raw){ const s = JSON.parse(raw); if(s && s.scores) state = s; }
+    for(const k of Object.keys(state.scores)) if(!DEFS[k]) delete state.scores[k]; // drop stale ids
   }catch(e){}
 }
 
 /* ================= bracket engine ================= */
 function computeBracket(){
   const res = {};
-  for(const id of ORDER) res[id] = { players:[null,null], score:null, winner:null, loser:null, needed:true };
+  for(const id of ORDER) res[id] = { players:[null,null], score:null, winner:null, loser:null };
   for(const id of ORDER) if(DEFS[id].seeds) res[id].players = [...DEFS[id].seeds];
-  res.GF2.needed = false;
   const invalidated = [];
   for(const id of ORDER){
     const m = res[id], d = DEFS[id];
-    const ready = !!(m.players[0] && m.players[1]) && (id !== 'GF2' || m.needed);
+    const ready = !!(m.players[0] && m.players[1]);
     const rec = state.scores[id];
     if(rec){
       if(!ready || rec.players[0] !== m.players[0] || rec.players[1] !== m.players[1]){
@@ -471,32 +456,20 @@ function computeBracket(){
         if(d.lose) res[d.lose[0]].players[d.lose[1]] = m.loser;
       }
     }
-    if(id === 'GF' && m.winner){
-      if(m.winner === m.players[1]){ // redemption player forces the reset game
-        res.GF2.players = [...m.players];
-        res.GF2.needed = true;
-      }
-    }
   }
   return { res, invalidated };
 }
 function championInfo(res){
-  const gf = res.GF, gf2 = res.GF2;
-  if(gf.winner){
-    if(gf.winner === gf.players[0]) return { champion: gf.winner, second: gf.loser };
-    if(gf2.winner) return { champion: gf2.winner, second: gf2.loser };
-  }
-  return { champion:null, second:null };
+  return { champion: res.F.winner || null, second: res.F.loser || null };
 }
 function standingsInfo(res){
   const { champion, second } = championInfo(res);
   return [
     { medal:'🏆', place:'Champ', names: champion ? [champion] : [] },
     { medal:'🥈', place:'2nd',   names: second ? [second] : [] },
-    { medal:'🥉', place:'3rd',   names: res.L4.loser ? [res.L4.loser] : [] },
-    { medal:'4th', place:'4th',  names: res.L3.loser ? [res.L3.loser] : [] },
-    { medal:'T-5', place:'T-5th', names: [res.L2a.loser, res.L2b.loser].filter(Boolean) },
-    { medal:'T-7', place:'T-7th', names: [res.L1a.loser, res.L1b.loser].filter(Boolean) },
+    { medal:'🥉', place:'3rd',   names: res.BR.winner ? [res.BR.winner] : [] },
+    { medal:'4th', place:'4th',  names: res.BR.loser ? [res.BR.loser] : [] },
+    { medal:'T-5', place:'T-5th', names: [res.QF1.loser, res.QF2.loser, res.QF3.loser, res.QF4.loser].filter(Boolean) },
   ];
 }
 function recordsInfo(res){
@@ -520,8 +493,7 @@ let prevChampion = undefined; // undefined = first render
 function matchCard(id, m){
   const d = DEFS[id];
   const done = !!m.winner;
-  const ghost = id === 'GF2' && !m.needed;
-  const ready = !done && !ghost && m.players[0] && m.players[1];
+  const ready = !done && m.players[0] && m.players[1];
   const clickable = ready || done;
   const rows = [0,1].map(i=>{
     const p = m.players[i];
@@ -535,13 +507,13 @@ function matchCard(id, m){
   }).join('');
   const dropTag = d.lose ? `loser ➜ ${DEFS[d.lose[0]].label}`
                 : d.out ? `loser: ${d.out}`
-                : id === 'GF' ? 'reset if challenger wins' : '';
-  const isFinal = d.bracket === 'F';
+                : id === 'F' ? 'winner takes the cup!' : '';
+  const shape = id === 'F' ? 'final-card' : id === 'BR' ? 'bronze-card' : '';
   return `
-  <div class="match ${d.bracket} ${ghost ? 'ghost' : ''} ${ready ? 'ready' : ''} ${clickable ? 'clickable' : ''} ${isFinal ? 'final-card' : ''}"
+  <div class="match ${d.bracket} ${ready ? 'ready' : ''} ${clickable ? 'clickable' : ''} ${shape}"
        data-match="${id}" id="card-${id}">
     ${ready ? '<span class="tap-chip">Tap to score!</span>' : ''}
-    <div class="mhead"><span>${d.label} · ${d.title}${ghost ? ' (if needed)' : ''}</span><span class="drop">${dropTag}</span></div>
+    <div class="mhead"><span>${d.label} · ${d.title}</span><span class="drop">${dropTag}</span></div>
     ${rows}
   </div>`;
 }
@@ -553,19 +525,13 @@ function render(){
     toast(`Cleared downstream result${invalidated.length>1?'s':''}: ${invalidated.map(i=>DEFS[i].label).join(', ')}`);
   }
 
-  $('#col-w1').innerHTML = ['W1','W2','W3','W4'].map(id=>matchCard(id,res[id])).join('');
-  $('#col-w2').innerHTML = ['W5','W6'].map(id=>matchCard(id,res[id])).join('');
-  $('#col-w3').innerHTML = matchCard('W7',res.W7);
-  $('#col-gf').innerHTML = matchCard('GF',res.GF);
-  $('#col-gf2').innerHTML = matchCard('GF2',res.GF2);
-  $('#col-l1').innerHTML = ['L1a','L1b'].map(id=>matchCard(id,res[id])).join('');
-  $('#col-l2').innerHTML = ['L2a','L2b'].map(id=>matchCard(id,res[id])).join('');
-  $('#col-l3').innerHTML = matchCard('L3',res.L3);
-  $('#col-l4').innerHTML = matchCard('L4',res.L4);
+  $('#col-qf').innerHTML = ['QF1','QF2','QF3','QF4'].map(id=>matchCard(id,res[id])).join('');
+  $('#col-sf').innerHTML = ['SF1','SF2'].map(id=>matchCard(id,res[id])).join('');
+  $('#col-f').innerHTML = matchCard('F',res.F) + matchCard('BR',res.BR);
 
   // standings
   $('#standings').innerHTML = standingsInfo(res).map(s=>{
-    const slots = s.place.startsWith('T-') ? 2 : 1;
+    const slots = s.place === 'T-5th' ? 4 : 1;
     const rows = [];
     for(let i=0;i<slots;i++){
       const n = s.names[i];
@@ -579,11 +545,11 @@ function render(){
   const recs = recordsInfo(res);
   $('#records').innerHTML = Object.keys(PLAYERS).map(p=>{
     const r = recs[p];
-    const out = r.l >= 2 && r.place !== 'Champ' && r.place !== '2nd';
+    const out = r.place === 'T-5th' || r.place === '4th';
     const stamp = r.place === 'Champ' ? `<span class="stamp place">CHAMP</span>`
                 : r.place === '2nd'   ? `<span class="stamp place">2ND</span>`
-                : out && r.place      ? `<span class="stamp">${r.place.toUpperCase()}</span>`
-                : out                 ? `<span class="stamp">OUT</span>` : '';
+                : r.place === '3rd'   ? `<span class="stamp place">3RD</span>`
+                : out                 ? `<span class="stamp">${r.place.toUpperCase()}</span>` : '';
     return `<div class="rec ${out ? 'out':''}">
       <div class="rname">${p}</div>
       <div class="rwl">${r.w} W – ${r.l} L</div>
@@ -623,14 +589,14 @@ function drawWires(res){
     const ea = document.getElementById('card-'+a), eb = document.getElementById('card-'+b);
     if(!ea || !eb) continue;
     const ra = ea.getBoundingClientRect(), rb = eb.getBoundingClientRect();
-    const x1 = ra.right - wr.left, y1 = ra.top + ra.height/2 - wr.top;
+    const toBronze = b === 'BR';
+    // bronze wires leave from the lower edge of the semi cards so they don't overlap the final wires
+    const x1 = ra.right - wr.left, y1 = ra.top + ra.height*(toBronze ? .82 : .5) - wr.top;
     const x2 = rb.left - wr.left,  y2 = rb.top + rb.height/2 - wr.top;
-    const midX = x1 + Math.max(14, (x2 - x1)/2);
+    const midX = x1 + Math.max(14, (x2 - x1)/2) + (toBronze ? 22 : 0);
     const dpath = `M ${x1} ${y1} L ${midX} ${y1} L ${midX} ${y2} L ${x2} ${y2}`;
-    const cls = (DEFS[a].bracket === 'F' || DEFS[b].bracket === 'F')
-      ? (DEFS[a].bracket === 'L' ? 'L' : 'F')
-      : DEFS[a].bracket;
-    const active = !!res[a].winner && (b !== 'GF2' || res.GF2.needed);
+    const cls = b === 'F' ? 'F' : toBronze ? 'L' : 'W';
+    const active = !!res[a].winner;
     const key = a+'>'+b;
     if(active) nowActive.add(key);
     const drawin = active && !prevActiveWires.has(key) ? 'drawin' : '';
@@ -808,7 +774,6 @@ document.addEventListener('click', e=>{
     const id = card.dataset.match;
     const { res } = computeBracket();
     const m = res[id];
-    if(id === 'GF2' && !m.needed){ toast('Only played if the Redemption champ wins the Grand Final!'); return; }
     if(!(m.players[0] && m.players[1])){ toast('Waiting on earlier games for this one! ⏳'); return; }
     openScoreModal(id);
   }
