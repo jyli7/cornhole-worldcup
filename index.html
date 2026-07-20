@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Backyard Cornhole World Cup</title>
+<style>
+  :root{
+    --navy:#0e1c4a; --navy-2:#16295f; --ink:#241a33;
+    --cream:#fff6e3; --paper:#fffdf6;
+    --gold:#ffc61a; --grass:#26c765; --green-deep:#0f8a4d;
+    --sun:#ff8b1f; --pink:#ff3d7f; --sky:#3ec8ff; --red:#e5484d;
+    --shadow:0 6px 0 rgba(8,6,26,.5);
+    --font-display:'Arial Black','Avenir Next Condensed Heavy',Impact,'Franklin Gothic Bold',sans-serif;
+    --font-body:'Trebuchet MS','Avenir Next','Verdana',sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:var(--font-body);color:var(--cream);min-height:100vh;
+    background:
+      radial-gradient(900px 500px at 12% -8%, rgba(62,200,255,.22), transparent 60%),
+      radial-gradient(900px 500px at 88% -8%, rgba(255,198,26,.20), transparent 60%),
+      repeating-linear-gradient(115deg, rgba(255,255,255,.025) 0 46px, transparent 46px 92px),
+      linear-gradient(180deg, var(--navy-2), var(--navy) 45%);
+    background-attachment:fixed;
+    overflow-x:hidden;
+  }
+  button{font-family:inherit;cursor:pointer;border:none;color:inherit;background:none}
+  #confetti{position:fixed;inset:0;pointer-events:none;z-index:200}
+
+  /* ---------- bunting ---------- */
+  .bunting{display:flex;height:34px;overflow:hidden;filter:drop-shadow(0 3px 0 rgba(0,0,0,.3))}
+  .bunting i{
+    flex:1;min-width:34px;clip-path:polygon(0 0,100% 0,50% 100%);
+    background:var(--gold);
+  }
+  .bunting i:nth-child(4n+1){background:var(--pink)}
+  .bunting i:nth-child(4n+2){background:var(--gold)}
+  .bunting i:nth-child(4n+3){background:var(--sky)}
+  .bunting i:nth-child(4n){background:var(--grass)}
+
+  /* ---------- header ---------- */
+  header{text-align:center;padding:1.2rem 1rem .6rem;position:relative}
+  .t1{
+    display:block;font-family:var(--font-display);font-style:italic;letter-spacing:.28em;
+    font-size:clamp(.8rem,1.6vw,1.05rem);color:var(--sky);text-transform:uppercase;
+    text-shadow:2px 2px 0 rgba(0,0,0,.4);
+  }
+  .t2{
+    display:block;font-family:var(--font-display);font-style:italic;text-transform:uppercase;
+    font-size:clamp(2.6rem,6.5vw,4.6rem);line-height:1.02;color:var(--gold);
+    transform:rotate(-1.5deg);letter-spacing:.01em;
+    text-shadow:0 0 0 var(--gold), 4px 4px 0 var(--pink), 8px 8px 0 rgba(8,6,26,.55);
+    -webkit-text-stroke:2px #241a33;
+  }
+  .subtitle{
+    margin-top:.55rem;display:inline-block;font-family:var(--font-display);font-style:italic;
+    font-size:clamp(.7rem,1.4vw,.9rem);letter-spacing:.16em;text-transform:uppercase;
+    background:var(--ink);border:2px solid var(--gold);border-radius:999px;
+    padding:.3rem 1.1rem;color:var(--cream);box-shadow:var(--shadow);
+  }
+  .header-btns{position:absolute;right:1rem;top:1.1rem;display:flex;flex-direction:column;gap:.5rem;z-index:5}
+  .hbtn{
+    font-family:var(--font-display);font-style:italic;text-transform:uppercase;font-size:.78rem;
+    letter-spacing:.08em;background:var(--sky);color:var(--ink);border:3px solid var(--ink);
+    border-radius:12px;padding:.5rem .9rem;box-shadow:var(--shadow);
+    transition:transform .1s;
+  }
+  .hbtn:hover{transform:translateY(-2px) rotate(-1deg)}
+  .hbtn:active{transform:translateY(2px)}
+  .hbtn.reset{background:var(--pink);color:#fff}
+
+  /* ---------- champion strip ---------- */
+  .champ-strip{
+    margin:1rem auto .2rem;max-width:900px;text-align:center;
+    background:linear-gradient(100deg,var(--gold),#ffe27a 50%,var(--gold));
+    color:var(--ink);border:4px solid var(--ink);border-radius:18px;
+    font-family:var(--font-display);font-style:italic;text-transform:uppercase;
+    font-size:clamp(1.3rem,3vw,2.2rem);padding:.55rem 1rem;box-shadow:var(--shadow);
+    transform:rotate(-.6deg);animation:champIn .6s cubic-bezier(.2,1.7,.4,1);
+    display:flex;align-items:center;justify-content:center;gap:1rem;
+  }
+  .champ-strip button{font-size:1.4em;transition:transform .15s}
+  .champ-strip button:hover{transform:scale(1.3) rotate(12deg)}
+  @keyframes champIn{0%{transform:scale(.5) rotate(-6deg);opacity:0}100%{transform:scale(1) rotate(-.6deg);opacity:1}}
+
+  /* ---------- layout ---------- */
+  main{display:flex;gap:1rem;padding:1rem 1.2rem 3rem;align-items:flex-start}
+  .arena{flex:1;overflow-x:auto;padding-bottom:.6rem}
+  #bracketWrap{position:relative;min-width:1180px;padding:.2rem .4rem}
+  #wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+  .zone{position:relative;z-index:2;display:flex;gap:2.6rem;padding:1.4rem 1rem 1.6rem;border-radius:22px;margin-bottom:1.3rem}
+  .zone.winners{background:rgba(38,199,101,.10);border:2px dashed rgba(38,199,101,.35)}
+  .zone.losers{background:rgba(255,61,127,.10);border:2px dashed rgba(255,139,31,.4)}
+  .zone-tag{
+    position:absolute;top:-1.15rem;left:1.4rem;font-family:var(--font-display);font-style:italic;
+    text-transform:uppercase;font-size:.95rem;letter-spacing:.1em;padding:.35rem 1.2rem;
+    border:3px solid var(--ink);border-radius:12px;box-shadow:var(--shadow);transform:rotate(-1.5deg);
+  }
+  .zone.winners .zone-tag{background:var(--grass);color:var(--ink)}
+  .zone.losers .zone-tag{background:linear-gradient(100deg,var(--sun),var(--pink));color:#fff}
+  .zone-sub{
+    position:absolute;top:-.85rem;left:16.5rem;font-size:.72rem;letter-spacing:.08em;color:var(--cream);
+    background:var(--ink);padding:.2rem .7rem;border-radius:999px;opacity:.85;text-transform:uppercase;
+  }
+  .col{display:flex;flex-direction:column;justify-content:space-around;gap:1.2rem;min-width:212px}
+
+  /* ---------- match card ---------- */
+  .match{
+    position:relative;width:212px;background:var(--paper);color:var(--ink);
+    border:3px solid var(--ink);border-radius:16px;box-shadow:var(--shadow);
+    overflow:visible;transition:transform .12s;
+  }
+  .match.clickable{cursor:pointer}
+  .match.clickable:hover{transform:translateY(-3px) rotate(-.5deg)}
+  .mhead{
+    display:flex;align-items:center;gap:.45rem;border-radius:12px 12px 0 0;
+    padding:.28rem .6rem;font-family:var(--font-display);font-style:italic;font-size:.72rem;
+    text-transform:uppercase;letter-spacing:.05em;border-bottom:3px solid var(--ink);
+  }
+  .match.W .mhead{background:var(--grass);color:var(--ink)}
+  .match.L .mhead{background:linear-gradient(100deg,var(--sun),var(--pink));color:#fff}
+  .match.F .mhead{background:var(--gold);color:var(--ink)}
+  .mhead .drop{margin-left:auto;font-family:var(--font-body);font-style:normal;font-weight:700;font-size:.62rem;opacity:.8;letter-spacing:0}
+  .mrow{display:flex;align-items:center;gap:.5rem;padding:.42rem .6rem;min-height:2.6rem}
+  .mrow + .mrow{border-top:2px dashed rgba(36,26,51,.22)}
+  .mrow .nm{
+    flex:1;font-family:var(--font-display);font-size:1.02rem;letter-spacing:.01em;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .mrow .nm.tbd{font-family:var(--font-body);font-weight:700;font-style:italic;font-size:.8rem;color:#8d829e}
+  .mrow .sc{
+    font-family:var(--font-display);font-size:1.5rem;min-width:2.3rem;text-align:center;
+    background:var(--ink);color:var(--cream);border-radius:9px;padding:0 .3rem;line-height:1.55;
+  }
+  .mrow .sc:empty{visibility:hidden}
+  .mrow.winner .nm{color:var(--green-deep)}
+  .mrow.winner .sc{background:var(--green-deep)}
+  .match.L .mrow.winner .nm{color:#c2185b}
+  .match.L .mrow.winner .sc{background:#c2185b}
+  .mrow.loser{opacity:.5}
+  .mrow.loser .nm{text-decoration:line-through}
+  .mrow.winner .nm::after{content:" ✓"}
+  .match.ready{animation:readyPulse 1.6s infinite}
+  @keyframes readyPulse{
+    0%,100%{box-shadow:var(--shadow), 0 0 0 0 rgba(255,198,26,.7)}
+    50%{box-shadow:var(--shadow), 0 0 0 9px rgba(255,198,26,0)}
+  }
+  .tap-chip{
+    position:absolute;right:-.55rem;top:-.8rem;background:var(--gold);color:var(--ink);
+    font-family:var(--font-display);font-style:italic;font-size:.6rem;text-transform:uppercase;
+    border:2.5px solid var(--ink);border-radius:999px;padding:.22rem .55rem;
+    box-shadow:0 3px 0 rgba(8,6,26,.5);animation:tapBounce 1.1s infinite;
+  }
+  @keyframes tapBounce{0%,100%{transform:translateY(0) rotate(4deg)}50%{transform:translateY(-4px) rotate(4deg)}}
+  .match.ghost{opacity:.55;border-style:dashed}
+  .match.ghost .mhead{filter:grayscale(.5)}
+  .nm.pop{animation:namePop .45s cubic-bezier(.2,1.8,.4,1)}
+  @keyframes namePop{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
+
+  .match.final-card{width:230px}
+  .match.final-card .mrow .nm{font-size:1.12rem}
+  .match.final-card::before{
+    content:"🏆";position:absolute;top:-1.5rem;left:50%;transform:translateX(-50%);font-size:1.5rem;
+    filter:drop-shadow(0 3px 0 rgba(0,0,0,.4));
+  }
+
+  /* ---------- wires ---------- */
+  .wire{fill:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;opacity:.22}
+  .wire.W{stroke:var(--grass)} .wire.L{stroke:var(--pink)} .wire.F{stroke:var(--gold)}
+  .wire.active{opacity:1}
+  .wire.drawin{stroke-dasharray:1;stroke-dashoffset:1;animation:wireDraw .7s ease-out forwards}
+  @keyframes wireDraw{to{stroke-dashoffset:0}}
+
+  /* ---------- sidebar ---------- */
+  aside{width:288px;flex-shrink:0;display:flex;flex-direction:column;gap:1rem}
+  .panel{
+    background:var(--paper);color:var(--ink);border:3px solid var(--ink);
+    border-radius:18px;box-shadow:var(--shadow);overflow:hidden;
+  }
+  .panel h2{
+    font-family:var(--font-display);font-style:italic;text-transform:uppercase;font-size:.95rem;
+    letter-spacing:.06em;padding:.5rem .9rem;border-bottom:3px solid var(--ink);
+    background:var(--gold);
+  }
+  .panel.records h2{background:var(--sky)}
+  .standings{list-style:none;padding:.5rem .8rem .7rem}
+  .standings li{
+    display:flex;align-items:center;gap:.6rem;padding:.32rem .2rem;font-weight:700;font-size:1rem;
+    border-bottom:2px dashed rgba(36,26,51,.15);
+  }
+  .standings li:last-child{border-bottom:none}
+  .standings .medal{width:2.5rem;font-family:var(--font-display);font-style:italic;font-size:.78rem;text-align:center}
+  .standings .who{font-family:var(--font-display);font-size:1.05rem}
+  .standings .who.unset{font-family:var(--font-body);font-style:italic;font-weight:400;color:#a297b3}
+  .standings li.done .who{animation:namePop .45s cubic-bezier(.2,1.8,.4,1)}
+  .rec-grid{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;padding:.7rem}
+  .rec{
+    position:relative;border:2.5px solid var(--ink);border-radius:12px;padding:.35rem .5rem;
+    background:var(--cream);
+  }
+  .rec .rname{font-family:var(--font-display);font-size:.92rem}
+  .rec .rwl{font-size:.8rem;font-weight:700;color:#5a4d70}
+  .rec.out{opacity:.55;background:#efe7f0}
+  .rec.out .rname{text-decoration:line-through}
+  .rec .stamp{
+    position:absolute;right:.3rem;top:.45rem;transform:rotate(-14deg);
+    font-family:var(--font-display);font-style:italic;font-size:.68rem;color:var(--red);
+    border:2px solid var(--red);border-radius:6px;padding:0 .3rem;background:rgba(255,255,255,.75);
+  }
+  .rec .stamp.place{color:var(--green-deep);border-color:var(--green-deep)}
+
+  /* ---------- rules panel ---------- */
+  #rulesPanel{
+    position:fixed;top:0;right:-360px;width:340px;max-width:92vw;height:100vh;z-index:120;
+    background:var(--paper);color:var(--ink);border-left:4px solid var(--ink);
+    box-shadow:-10px 0 40px rgba(0,0,0,.45);transition:right .3s cubic-bezier(.2,1,.3,1);
+    overflow-y:auto;padding-bottom:2rem;
+  }
+  #rulesPanel.open{right:0}
+  #rulesPanel .rp-head{
+    position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;
+    background:var(--gold);border-bottom:3px solid var(--ink);padding:.7rem 1rem;
+    font-family:var(--font-display);font-style:italic;text-transform:uppercase;
+  }
+  #rulesPanel .rp-head button{font-size:1.3rem;font-weight:900}
+  #rulesPanel h3{
+    font-family:var(--font-display);font-style:italic;text-transform:uppercase;font-size:.85rem;
+    margin:1.1rem 1rem .35rem;color:#c2185b;letter-spacing:.05em;
+  }
+  #rulesPanel p, #rulesPanel li{font-size:.92rem;line-height:1.5;margin:0 1rem .3rem}
+  #rulesPanel ul{margin-left:1.2rem}
+  #rulesPanel table{width:calc(100% - 2rem);margin:.3rem 1rem;border-collapse:collapse;font-size:.88rem}
+  #rulesPanel th,#rulesPanel td{border:2px solid var(--ink);padding:.3rem .5rem;text-align:left}
+  #rulesPanel th{background:var(--sky);font-family:var(--font-display);font-style:italic;font-size:.72rem;text-transform:uppercase}
+  .badge{display:inline-block;background:var(--gold);border:2px solid var(--ink);border-radius:999px;padding:0 .45rem;font-size:.72rem;font-weight:700}
+
+  /* ---------- modal ---------- */
+  .overlay{
+    position:fixed;inset:0;background:rgba(8,6,26,.78);z-index:150;
+    display:flex;align-items:center;justify-content:center;padding:1.2rem;animation:fadeIn .15s;
+  }
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  .modal{
+    background:var(--paper);color:var(--ink);border:4px solid var(--ink);border-radius:22px;
+    box-shadow:0 10px 0 rgba(8,6,26,.5);width:100%;max-width:460px;overflow:hidden;
+    animation:champIn .35s cubic-bezier(.2,1.5,.4,1);
+  }
+  .modal .m-head{
+    background:var(--gold);border-bottom:4px solid var(--ink);padding:.7rem 1.1rem;
+    font-family:var(--font-display);font-style:italic;text-transform:uppercase;font-size:1.05rem;
+  }
+  .modal .m-body{padding:1rem 1.1rem}
+  .score-row{display:flex;align-items:center;gap:.6rem;margin-bottom:.9rem}
+  .score-row .p-info{flex:1;min-width:0}
+  .score-row .p-name{font-family:var(--font-display);font-size:1.25rem;line-height:1.1}
+  .score-row .p-meta{font-size:.72rem;font-weight:700;color:#7a6d8f;display:flex;gap:.4rem;margin-top:.15rem;flex-wrap:wrap}
+  .stepper{display:flex;align-items:center;gap:.4rem}
+  .stepper button{
+    width:3rem;height:3rem;border-radius:14px;border:3px solid var(--ink);
+    font-family:var(--font-display);font-size:1.5rem;background:var(--sky);
+    box-shadow:0 4px 0 rgba(8,6,26,.5);transition:transform .08s;
+  }
+  .stepper button.plus{background:var(--grass)}
+  .stepper button:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(8,6,26,.5)}
+  .stepper input{
+    width:3.6rem;height:3rem;text-align:center;font-family:var(--font-display);font-size:1.7rem;
+    border:3px solid var(--ink);border-radius:14px;background:var(--cream);color:var(--ink);
+    -moz-appearance:textfield;
+  }
+  .stepper input::-webkit-outer-spin-button,.stepper input::-webkit-inner-spin-button{-webkit-appearance:none}
+  .win21{
+    font-size:.68rem;font-weight:900;border:2.5px solid var(--ink);border-radius:999px;
+    background:var(--gold);padding:.25rem .5rem;box-shadow:0 3px 0 rgba(8,6,26,.4);
+  }
+  .coin-row{display:flex;align-items:center;gap:.7rem;background:rgba(62,200,255,.16);border:2px dashed var(--sky);border-radius:14px;padding:.5rem .7rem;margin:.4rem 0 .8rem}
+  .coin-btn{
+    font-family:var(--font-display);font-style:italic;font-size:.78rem;text-transform:uppercase;
+    background:var(--sky);border:3px solid var(--ink);border-radius:12px;padding:.4rem .7rem;
+    box-shadow:0 3px 0 rgba(8,6,26,.4);
+  }
+  .coin-btn.spinning{animation:coinSpin .5s linear infinite}
+  @keyframes coinSpin{from{transform:rotateY(0)}to{transform:rotateY(360deg)}}
+  .coin-result{font-weight:900;font-size:.92rem}
+  .m-err{color:var(--red);font-weight:900;font-size:.88rem;min-height:1.2rem;margin-bottom:.3rem}
+  .m-note{font-size:.78rem;color:#7a6d8f;margin-bottom:.5rem}
+  .m-btns{display:flex;gap:.7rem;justify-content:flex-end;padding:0 1.1rem 1.1rem}
+  .mbtn{
+    font-family:var(--font-display);font-style:italic;text-transform:uppercase;font-size:.9rem;
+    border:3px solid var(--ink);border-radius:14px;padding:.6rem 1.2rem;
+    box-shadow:0 4px 0 rgba(8,6,26,.5);transition:transform .08s;background:#e8e0f2;
+  }
+  .mbtn.primary{background:var(--grass)}
+  .mbtn.danger{background:var(--pink);color:#fff}
+  .mbtn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(8,6,26,.5)}
+
+  /* ---------- toast ---------- */
+  .toast{
+    position:fixed;bottom:1.2rem;left:50%;transform:translateX(-50%);z-index:180;
+    background:var(--ink);color:var(--cream);border:3px solid var(--gold);border-radius:14px;
+    padding:.6rem 1.2rem;font-weight:700;font-size:.95rem;box-shadow:var(--shadow);
+    animation:toastIn .25s ease-out;max-width:32rem;text-align:center;
+  }
+  .toast.fade{opacity:0;transition:opacity .5s}
+  @keyframes toastIn{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
+
+  @media (max-width:1240px){
+    main{flex-direction:column}
+    aside{width:100%;flex-direction:row;flex-wrap:wrap}
+    aside .panel{flex:1;min-width:280px}
+    .header-btns{position:static;flex-direction:row;justify-content:center;margin-top:.6rem}
+  }
+</style>
+</head>
+<body>
+<canvas id="confetti"></canvas>
+<div class="bunting" id="bunting"></div>
+
+<header>
+  <h1>
+    <span class="t1">★ Backyard Cornhole ★</span>
+    <span class="t2">World Cup</span>
+  </h1>
+  <div class="subtitle">8 players · double elimination · two losses and you're out</div>
+  <div class="header-btns">
+    <button class="hbtn" id="rulesBtn">📖 Rules</button>
+    <button class="hbtn reset" id="resetBtn">↺ Reset</button>
+  </div>
+</header>
+
+<div id="champStrip"></div>
+
+<main>
+  <div class="arena">
+    <div id="bracketWrap">
+      <svg id="wires"></svg>
+      <section class="zone winners">
+        <span class="zone-tag">★ Winners Bracket</span>
+        <div class="col" id="col-w1"></div>
+        <div class="col" id="col-w2"></div>
+        <div class="col" id="col-w3"></div>
+        <div class="col" id="col-gf"></div>
+        <div class="col" id="col-gf2"></div>
+      </section>
+      <section class="zone losers">
+        <span class="zone-tag">🔥 Redemption Road</span>
+        <span class="zone-sub">lose once and fight your way back</span>
+        <div class="col" id="col-l1"></div>
+        <div class="col" id="col-l2"></div>
+        <div class="col" id="col-l3"></div>
+        <div class="col" id="col-l4"></div>
+        <div class="col" style="min-width:212px"></div>
+      </section>
+    </div>
+  </div>
+
+  <aside>
+    <div class="panel">
+      <h2>🏆 Final Standings</h2>
+      <ol class="standings" id="standings"></ol>
+    </div>
+    <div class="panel records">
+      <h2>📋 Player Records</h2>
+      <div class="rec-grid" id="records"></div>
+    </div>
+  </aside>
+</main>
+
+<div id="rulesPanel">
+  <div class="rp-head">
+    <span>📖 Official Rules</span>
+    <button id="rulesClose" aria-label="Close rules">✕</button>
+  </div>
+  <h3>Scoring — first to 21</h3>
+  <ul>
+    <li>Bag in the hole = <span class="badge">3 pts</span></li>
+    <li>Bag on the board = <span class="badge">1 pt</span></li>
+    <li><b>Cancellation scoring:</b> the two players' round points cancel out — only the <i>difference</i> is added to the round winner's score.</li>
+    <li>First player to reach <b>21</b> wins the game.</li>
+  </ul>
+  <h3>Throwing</h3>
+  <ul>
+    <li>4 bags each per round, players alternate throws.</li>
+    <li>🪙 Coin flip decides who throws first each game (there's a flip button in the score screen!).</li>
+  </ul>
+  <h3>Foul lines</h3>
+  <table>
+    <tr><th>Distance</th><th>Who</th></tr>
+    <tr><td><b>15 ft</b> (ages 7–9)</td><td>Rohan, Eddie, Devi</td></tr>
+    <tr><td><b>21 ft</b> (ages 11–13)</td><td>Matteo, Vesper, Stella</td></tr>
+    <tr><td><b>27 ft</b> (adults)</td><td>Jimmy, Maya</td></tr>
+  </table>
+  <h3>Mulligan rule</h3>
+  <p>Players under 10 (Rohan, Eddie, Devi) get <b>one mulligan per game</b> — re-throw one bag, no questions asked.</p>
+  <h3>The bracket</h3>
+  <p>Lose once and you drop to the <b>Redemption Road</b>. Lose twice and you're out. The Redemption champ meets the Winners champ in the Grand Final — and if the redemption player wins it, one final <b>bracket reset</b> game decides the title!</p>
+</div>
+
+<script>
+'use strict';
+/* ================= data ================= */
+const LS_KEY = 'cornholeWorldCup.v1';
+const PLAYERS = {
+  Jimmy:{line:'27 ft'}, Maya:{line:'27 ft'},
+  Stella:{line:'21 ft'}, Matteo:{line:'21 ft'}, Vesper:{line:'21 ft'},
+  Rohan:{line:'15 ft', mulligan:true}, Eddie:{line:'15 ft', mulligan:true}, Devi:{line:'15 ft', mulligan:true},
+};
+const DEFS = {
+  W1:{label:'W1', title:'Round 1', bracket:'W', seeds:['Jimmy','Maya'],  win:['W5',0], lose:['L1a',0]},
+  W2:{label:'W2', title:'Round 1', bracket:'W', seeds:['Stella','Matteo'],win:['W5',1], lose:['L1b',0]},
+  W3:{label:'W3', title:'Round 1', bracket:'W', seeds:['Vesper','Rohan'],win:['W6',0], lose:['L1a',1]},
+  W4:{label:'W4', title:'Round 1', bracket:'W', seeds:['Eddie','Devi'], win:['W6',1], lose:['L1b',1]},
+  W5:{label:'W5', title:'Semifinal', bracket:'W', win:['W7',0], lose:['L2b',1]},
+  W6:{label:'W6', title:'Semifinal', bracket:'W', win:['W7',1], lose:['L2a',1]},
+  W7:{label:'W7', title:'Winners Final', bracket:'W', win:['GF',0], lose:['L4',1]},
+  L1a:{label:'R1', title:'Redemption', bracket:'L', win:['L2a',0], out:'T-7th'},
+  L1b:{label:'R2', title:'Redemption', bracket:'L', win:['L2b',0], out:'T-7th'},
+  L2a:{label:'R3', title:'Redemption', bracket:'L', win:['L3',0],  out:'T-5th'},
+  L2b:{label:'R4', title:'Redemption', bracket:'L', win:['L3',1],  out:'T-5th'},
+  L3:{label:'R5', title:'Redemption', bracket:'L', win:['L4',0],  out:'4th'},
+  L4:{label:'R6', title:'Losers Final', bracket:'L', win:['GF',1], out:'3rd'},
+  GF:{label:'GF', title:'Grand Final', bracket:'F'},
+  GF2:{label:'GF2', title:'Bracket Reset', bracket:'F'},
+};
+const ORDER = ['W1','W2','W3','W4','W5','W6','L1a','L1b','W7','L2a','L2b','L3','L4','GF','GF2'];
+const WIRES = [
+  ['W1','W5'],['W2','W5'],['W3','W6'],['W4','W6'],['W5','W7'],['W6','W7'],['W7','GF'],
+  ['L1a','L2a'],['L1b','L2b'],['L2a','L3'],['L2b','L3'],['L3','L4'],['L4','GF'],['GF','GF2'],
+];
+// per-slot hints ("Winner of W1") derived from DEFS
+const HINTS = {};
+for(const id of ORDER) HINTS[id] = [null, null];
+for(const [id, d] of Object.entries(DEFS)){
+  if(d.win) HINTS[d.win[0]][d.win[1]] = 'Winner of ' + d.label;
+  if(d.lose) HINTS[d.lose[0]][d.lose[1]] = 'Loser of ' + d.label;
+}
+HINTS.GF2 = ['Rematch!', 'Rematch!'];
+
+/* ================= state ================= */
+let state = { scores:{} }; // scores[id] = {players:[a,b], score:[x,y]}
+function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){} }
+function load(){
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    if(raw){ const s = JSON.parse(raw); if(s && s.scores) state = s; }
+  }catch(e){}
+}
+
+/* ================= bracket engine ================= */
+function computeBracket(){
+  const res = {};
+  for(const id of ORDER) res[id] = { players:[null,null], score:null, winner:null, loser:null, needed:true };
+  for(const id of ORDER) if(DEFS[id].seeds) res[id].players = [...DEFS[id].seeds];
+  res.GF2.needed = false;
+  const invalidated = [];
+  for(const id of ORDER){
+    const m = res[id], d = DEFS[id];
+    const ready = !!(m.players[0] && m.players[1]) && (id !== 'GF2' || m.needed);
+    const rec = state.scores[id];
+    if(rec){
+      if(!ready || rec.players[0] !== m.players[0] || rec.players[1] !== m.players[1]){
+        delete state.scores[id];
+        invalidated.push(id);
+      }else{
+        m.score = rec.score;
+        const wi = rec.score[0] > rec.score[1] ? 0 : 1;
+        m.winner = m.players[wi];
+        m.loser  = m.players[1-wi];
+        if(d.win)  res[d.win[0]].players[d.win[1]]   = m.winner;
+        if(d.lose) res[d.lose[0]].players[d.lose[1]] = m.loser;
+      }
+    }
+    if(id === 'GF' && m.winner){
+      if(m.winner === m.players[1]){ // redemption player forces the reset game
+        res.GF2.players = [...m.players];
+        res.GF2.needed = true;
+      }
+    }
+  }
+  return { res, invalidated };
+}
+function championInfo(res){
+  const gf = res.GF, gf2 = res.GF2;
+  if(gf.winner){
+    if(gf.winner === gf.players[0]) return { champion: gf.winner, second: gf.loser };
+    if(gf2.winner) return { champion: gf2.winner, second: gf2.loser };
+  }
+  return { champion:null, second:null };
+}
+function standingsInfo(res){
+  const { champion, second } = championInfo(res);
+  return [
+    { medal:'🏆', place:'Champ', names: champion ? [champion] : [] },
+    { medal:'🥈', place:'2nd',   names: second ? [second] : [] },
+    { medal:'🥉', place:'3rd',   names: res.L4.loser ? [res.L4.loser] : [] },
+    { medal:'4th', place:'4th',  names: res.L3.loser ? [res.L3.loser] : [] },
+    { medal:'T-5', place:'T-5th', names: [res.L2a.loser, res.L2b.loser].filter(Boolean) },
+    { medal:'T-7', place:'T-7th', names: [res.L1a.loser, res.L1b.loser].filter(Boolean) },
+  ];
+}
+function recordsInfo(res){
+  const rec = {};
+  for(const p of Object.keys(PLAYERS)) rec[p] = { w:0, l:0, place:null };
+  for(const id of ORDER){
+    const m = res[id];
+    if(m.winner){ rec[m.winner].w++; rec[m.loser].l++; }
+  }
+  for(const s of standingsInfo(res)) for(const n of s.names) rec[n].place = s.place;
+  return rec;
+}
+
+/* ================= rendering ================= */
+const $ = sel => document.querySelector(sel);
+const raf = typeof requestAnimationFrame === 'function' ? cb => requestAnimationFrame(cb) : cb => setTimeout(cb, 16);
+let prevSlots = {};       // matchId -> [a,b] for pop animation
+let prevActiveWires = new Set();
+let prevChampion = undefined; // undefined = first render
+
+function matchCard(id, m){
+  const d = DEFS[id];
+  const done = !!m.winner;
+  const ghost = id === 'GF2' && !m.needed;
+  const ready = !done && !ghost && m.players[0] && m.players[1];
+  const clickable = ready || done;
+  const rows = [0,1].map(i=>{
+    const p = m.players[i];
+    const cls = done ? (m.winner === p ? 'winner' : 'loser') : '';
+    const popped = p && prevSlots[id] && prevSlots[id][i] !== p ? 'pop' : '';
+    const nm = p
+      ? `<span class="nm ${popped}">${p}</span>`
+      : `<span class="nm tbd">${HINTS[id][i] || 'TBD'}</span>`;
+    const sc = m.score ? `<span class="sc">${m.score[i]}</span>` : `<span class="sc"></span>`;
+    return `<div class="mrow ${cls}">${nm}${sc}</div>`;
+  }).join('');
+  const dropTag = d.lose ? `loser ➜ ${DEFS[d.lose[0]].label}`
+                : d.out ? `loser: ${d.out}`
+                : id === 'GF' ? 'reset if challenger wins' : '';
+  const isFinal = d.bracket === 'F';
+  return `
+  <div class="match ${d.bracket} ${ghost ? 'ghost' : ''} ${ready ? 'ready' : ''} ${clickable ? 'clickable' : ''} ${isFinal ? 'final-card' : ''}"
+       data-match="${id}" id="card-${id}">
+    ${ready ? '<span class="tap-chip">Tap to score!</span>' : ''}
+    <div class="mhead"><span>${d.label} · ${d.title}${ghost ? ' (if needed)' : ''}</span><span class="drop">${dropTag}</span></div>
+    ${rows}
+  </div>`;
+}
+
+function render(){
+  const { res, invalidated } = computeBracket();
+  if(invalidated.length){
+    save();
+    toast(`Cleared downstream result${invalidated.length>1?'s':''}: ${invalidated.map(i=>DEFS[i].label).join(', ')}`);
+  }
+
+  $('#col-w1').innerHTML = ['W1','W2','W3','W4'].map(id=>matchCard(id,res[id])).join('');
+  $('#col-w2').innerHTML = ['W5','W6'].map(id=>matchCard(id,res[id])).join('');
+  $('#col-w3').innerHTML = matchCard('W7',res.W7);
+  $('#col-gf').innerHTML = matchCard('GF',res.GF);
+  $('#col-gf2').innerHTML = matchCard('GF2',res.GF2);
+  $('#col-l1').innerHTML = ['L1a','L1b'].map(id=>matchCard(id,res[id])).join('');
+  $('#col-l2').innerHTML = ['L2a','L2b'].map(id=>matchCard(id,res[id])).join('');
+  $('#col-l3').innerHTML = matchCard('L3',res.L3);
+  $('#col-l4').innerHTML = matchCard('L4',res.L4);
+
+  // standings
+  $('#standings').innerHTML = standingsInfo(res).map(s=>{
+    const slots = s.place.startsWith('T-') ? 2 : 1;
+    const rows = [];
+    for(let i=0;i<slots;i++){
+      const n = s.names[i];
+      const who = n ? `<span class="who">${n}</span>` : `<span class="who unset">— to be decided —</span>`;
+      rows.push(`<li class="${n ? 'done':''}"><span class="medal">${s.medal}</span>${who}</li>`);
+    }
+    return rows.join('');
+  }).join('');
+
+  // records
+  const recs = recordsInfo(res);
+  $('#records').innerHTML = Object.keys(PLAYERS).map(p=>{
+    const r = recs[p];
+    const out = r.l >= 2 && r.place !== 'Champ' && r.place !== '2nd';
+    const stamp = r.place === 'Champ' ? `<span class="stamp place">CHAMP</span>`
+                : r.place === '2nd'   ? `<span class="stamp place">2ND</span>`
+                : out && r.place      ? `<span class="stamp">${r.place.toUpperCase()}</span>`
+                : out                 ? `<span class="stamp">OUT</span>` : '';
+    return `<div class="rec ${out ? 'out':''}">
+      <div class="rname">${p}</div>
+      <div class="rwl">${r.w} W – ${r.l} L</div>
+      ${stamp}
+    </div>`;
+  }).join('');
+
+  // champion strip + confetti
+  const { champion } = championInfo(res);
+  $('#champStrip').innerHTML = champion
+    ? `<div class="champ-strip">🏆 Champion of the backyard: ${champion} 🏆
+         <button id="moreConfetti" title="More confetti!">🎉</button></div>`
+    : '';
+  if(champion && champion !== prevChampion){
+    if(prevChampion === undefined) setTimeout(confettiShow, 400); // loaded onto a finished tournament
+    else confettiShow();
+  }
+  prevChampion = champion;
+
+  // remember slots for pop animation next time
+  prevSlots = {};
+  for(const id of ORDER) prevSlots[id] = [...res[id].players];
+
+  raf(()=>drawWires(res));
+  return res;
+}
+
+/* ================= wires ================= */
+function drawWires(res){
+  const svg = $('#wires');
+  const wrap = $('#bracketWrap');
+  const wr = wrap.getBoundingClientRect();
+  if(!wr.width){ svg.innerHTML=''; return; } // headless / hidden
+  let html = '';
+  const nowActive = new Set();
+  for(const [a,b] of WIRES){
+    const ea = document.getElementById('card-'+a), eb = document.getElementById('card-'+b);
+    if(!ea || !eb) continue;
+    const ra = ea.getBoundingClientRect(), rb = eb.getBoundingClientRect();
+    const x1 = ra.right - wr.left, y1 = ra.top + ra.height/2 - wr.top;
+    const x2 = rb.left - wr.left,  y2 = rb.top + rb.height/2 - wr.top;
+    const midX = x1 + Math.max(14, (x2 - x1)/2);
+    const dpath = `M ${x1} ${y1} L ${midX} ${y1} L ${midX} ${y2} L ${x2} ${y2}`;
+    const cls = (DEFS[a].bracket === 'F' || DEFS[b].bracket === 'F')
+      ? (DEFS[a].bracket === 'L' ? 'L' : 'F')
+      : DEFS[a].bracket;
+    const active = !!res[a].winner && (b !== 'GF2' || res.GF2.needed);
+    const key = a+'>'+b;
+    if(active) nowActive.add(key);
+    const drawin = active && !prevActiveWires.has(key) ? 'drawin' : '';
+    html += `<path class="wire ${cls} ${active?'active':''} ${drawin}" pathLength="1" d="${dpath}"/>`;
+  }
+  svg.setAttribute('viewBox', `0 0 ${wr.width} ${wr.height}`);
+  svg.innerHTML = html;
+  prevActiveWires = nowActive;
+}
+window.addEventListener('resize', ()=>{ const {res} = computeBracket(); drawWires(res); });
+
+/* ================= score modal ================= */
+let modalMatch = null;
+function openScoreModal(id){
+  const { res } = computeBracket();
+  const m = res[id];
+  if(!(m.players[0] && m.players[1])) return;
+  const d = DEFS[id];
+  const existing = m.score || ['',''];
+  const pRow = (i)=>{
+    const p = m.players[i];
+    const info = PLAYERS[p] || {};
+    return `
+    <div class="score-row">
+      <div class="p-info">
+        <div class="p-name">${p}</div>
+        <div class="p-meta"><span>🦶 ${info.line || '?'} line</span>${info.mulligan ? '<span>⭐ 1 mulligan</span>' : ''}</div>
+      </div>
+      <div class="stepper">
+        <button type="button" data-step="-1" data-slot="${i}">−</button>
+        <input type="number" id="score${i}" min="0" max="99" inputmode="numeric" value="${existing[i]}">
+        <button type="button" class="plus" data-step="1" data-slot="${i}">+</button>
+      </div>
+      <button type="button" class="win21" data-slot="${i}">to 21!</button>
+    </div>`;
+  };
+  showOverlay(`
+  <div class="modal">
+    <div class="m-head">${d.label} · ${d.title} — ${m.players[0]} vs ${m.players[1]}</div>
+    <div class="m-body">
+      <div class="coin-row">
+        <button type="button" class="coin-btn" id="coinBtn">🪙 Flip for first throw</button>
+        <span class="coin-result" id="coinResult"></span>
+      </div>
+      ${pRow(0)}
+      ${pRow(1)}
+      <div class="m-err" id="mErr"></div>
+      ${m.score ? '<div class="m-note">⚠️ Changing a finished game clears any results that depended on it.</div>' : ''}
+    </div>
+    <div class="m-btns">
+      <button class="mbtn" data-act="cancel">Cancel</button>
+      <button class="mbtn primary" data-act="save-score">Save Result</button>
+    </div>
+  </div>`);
+  modalMatch = id; // set AFTER showOverlay — closeOverlay inside it resets modalMatch
+  $('#score0').focus();
+}
+function saveScoreFromModal(){
+  const a = parseInt($('#score0').value, 10);
+  const b = parseInt($('#score1').value, 10);
+  const err = $('#mErr');
+  if(Number.isNaN(a) || Number.isNaN(b) || a < 0 || b < 0){ err.textContent = 'Enter both scores!'; return; }
+  if(a === b){ err.textContent = 'No ties in cornhole — someone has to win!'; return; }
+  const { res } = computeBracket();
+  const m = res[modalMatch];
+  state.scores[modalMatch] = { players:[...m.players], score:[a,b] };
+  save();
+  closeOverlay();
+  render();
+}
+
+/* ================= overlay / toast / confetti ================= */
+function showOverlay(html){
+  closeOverlay();
+  const ov = document.createElement('div');
+  ov.className = 'overlay'; ov.id = 'overlay';
+  ov.innerHTML = html;
+  document.body.appendChild(ov);
+}
+function closeOverlay(){ document.getElementById('overlay')?.remove(); modalMatch = null; }
+let toastTimer = null;
+function toast(msg){
+  document.querySelectorAll('.toast').forEach(t=>t.remove());
+  const el = document.createElement('div');
+  el.className = 'toast'; el.textContent = msg;
+  document.body.appendChild(el);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>{ el.classList.add('fade'); setTimeout(()=>el.remove(), 600); }, 4000);
+}
+
+const CONF_COLORS = ['#ffc61a','#ff3d7f','#3ec8ff','#26c765','#ff8b1f','#fff6e3'];
+let confParts = [], confRunning = false;
+function confettiShow(){
+  const c = $('#confetti');
+  if(!c.getContext || !c.getContext('2d')) return; // no canvas support (headless)
+  c.width = innerWidth; c.height = innerHeight;
+  const burst = (x, y, angle, spread, n)=>{
+    for(let i=0;i<n;i++){
+      const a = angle + (Math.random()-.5)*spread;
+      const v = 7 + Math.random()*9;
+      confParts.push({
+        x, y, vx: Math.cos(a)*v, vy: Math.sin(a)*v,
+        w: 6+Math.random()*8, h: 4+Math.random()*6,
+        rot: Math.random()*Math.PI, vr:(Math.random()-.5)*.3,
+        color: CONF_COLORS[(Math.random()*CONF_COLORS.length)|0],
+        life: 140+Math.random()*60,
+      });
+    }
+  };
+  burst(0, innerHeight*.9, -Math.PI/3.2, .7, 90);
+  burst(innerWidth, innerHeight*.9, Math.PI + Math.PI/3.2, .7, 90);
+  burst(innerWidth/2, -10, Math.PI/2, 1.2, 70);
+  if(!confRunning){ confRunning = true; raf(confettiTick); }
+}
+function confettiTick(){
+  const c = $('#confetti'), ctx = c.getContext('2d');
+  ctx.clearRect(0,0,c.width,c.height);
+  confParts = confParts.filter(p => p.life > 0 && p.y < c.height + 30);
+  for(const p of confParts){
+    p.x += p.vx; p.y += p.vy; p.vy += .22; p.vx *= .992; p.rot += p.vr; p.life--;
+    ctx.save();
+    ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+    ctx.fillStyle = p.color;
+    ctx.globalAlpha = Math.min(1, p.life/40);
+    ctx.fillRect(-p.w/2, -p.h/2, p.w, p.h);
+    ctx.restore();
+  }
+  if(confParts.length){ raf(confettiTick); }
+  else { confRunning = false; ctx.clearRect(0,0,c.width,c.height); }
+}
+
+/* ================= events ================= */
+document.addEventListener('click', e=>{
+  const actEl = e.target.closest('[data-act]');
+  if(actEl){
+    const act = actEl.dataset.act;
+    if(act === 'cancel') closeOverlay();
+    else if(act === 'save-score') saveScoreFromModal();
+    else if(act === 'confirm-reset'){
+      state = { scores:{} };
+      try{ localStorage.removeItem(LS_KEY); }catch(err){}
+      prevChampion = undefined; prevSlots = {}; prevActiveWires = new Set();
+      closeOverlay(); render();
+      toast('Fresh bracket — let the games begin! 🌽');
+    }
+    return;
+  }
+  if(e.target.id === 'moreConfetti'){ confettiShow(); return; }
+  if(e.target.closest('#overlay')){
+    const st = e.target.closest('[data-step]');
+    if(st){
+      const input = document.getElementById('score'+st.dataset.slot);
+      input.value = Math.max(0, Math.min(99, (parseInt(input.value,10) || 0) + (+st.dataset.step)));
+      return;
+    }
+    const w21 = e.target.closest('.win21');
+    if(w21){ document.getElementById('score'+w21.dataset.slot).value = 21; return; }
+    if(e.target.id === 'coinBtn'){
+      const btn = e.target;
+      btn.classList.add('spinning');
+      const { res } = computeBracket();
+      const players = res[modalMatch].players;
+      setTimeout(()=>{
+        btn.classList.remove('spinning');
+        const resEl = document.getElementById('coinResult');
+        if(resEl) resEl.textContent = `${players[(Math.random()*2)|0]} throws first!`;
+      }, 600);
+      return;
+    }
+    if(e.target.id === 'overlay') closeOverlay();
+    return;
+  }
+  const card = e.target.closest('[data-match]');
+  if(card){
+    const id = card.dataset.match;
+    const { res } = computeBracket();
+    const m = res[id];
+    if(id === 'GF2' && !m.needed){ toast('Only played if the Redemption champ wins the Grand Final!'); return; }
+    if(!(m.players[0] && m.players[1])){ toast('Waiting on earlier games for this one! ⏳'); return; }
+    openScoreModal(id);
+  }
+});
+document.addEventListener('keydown', e=>{
+  if(e.key === 'Escape') closeOverlay();
+  if(e.key === 'Enter' && modalMatch) saveScoreFromModal();
+});
+$('#rulesBtn').addEventListener('click', ()=> $('#rulesPanel').classList.add('open'));
+$('#rulesClose').addEventListener('click', ()=> $('#rulesPanel').classList.remove('open'));
+$('#resetBtn').addEventListener('click', ()=>{
+  showOverlay(`
+  <div class="modal">
+    <div class="m-head">↺ Reset tournament?</div>
+    <div class="m-body">
+      <p style="font-weight:700;line-height:1.5">This wipes every score and starts the whole World Cup over. There's no undo!</p>
+    </div>
+    <div class="m-btns">
+      <button class="mbtn" data-act="cancel">Keep playing</button>
+      <button class="mbtn danger" data-act="confirm-reset">Yes, reset it all</button>
+    </div>
+  </div>`);
+});
+
+/* ================= boot ================= */
+$('#bunting').innerHTML = Array.from({length:28}, ()=> '<i></i>').join('');
+load();
+render();
+</script>
+</body>
+</html>
